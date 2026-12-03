@@ -14,14 +14,22 @@ const player = {
   rage: 100,
   ultimateCharging: false,
   ultimateCharge: 0,
-  bobY: 0
+  bobY: 0,
+  action: "idle",
+  actionTime: 0,
+  guarding: false,
+  health: 100
 };
 
 const cpu = {
   x: 720,
   y: 430,
   facing: -1,
-  bobY: 0
+  bobY: 0,
+  health: 100,
+  guarding: false,
+  action: "idle",
+  actionTime: 0
 };
 
 const movementStick = document.querySelector("#movementStick");
@@ -68,7 +76,6 @@ function resetJoystick() {
   joystick.x = 0;
   joystick.y = 0;
   player.ultimateCharging = false;
-
   stickKnob.style.transform = "translate(-50%, -50%)";
 }
 
@@ -146,51 +153,186 @@ function drawReactor(x, y) {
 }
 
 function drawFighter(fighter, color) {
+  let action = fighter.action;
+
+  if (!action) {
+    action = "idle";
+  }
+
+  let actionTime = fighter.actionTime;
+
+  if (typeof actionTime !== "number") {
+    actionTime = 0;
+  }
+
+  let progress = (0.25 - actionTime) / 0.25;
+
+  if (progress < 0) {
+    progress = 0;
+  }
+
+  if (progress > 1) {
+    progress = 1;
+  }
+
+  let attackExtension = Math.sin(progress * Math.PI);
+  let idleMotion = Math.sin(performance.now() * 0.004 + fighter.x) * 2;
+  let frontFootX = 28;
+  let frontFootY = -2;
+
   context.save();
   context.translate(fighter.x, fighter.y + fighter.bobY);
   context.scale(fighter.facing, 1);
 
-  // Head
-  context.fillStyle = "#e8b48e";
+  context.lineCap = "round";
+  context.lineJoin = "round";
+
+  // Back leg
+  context.strokeStyle = color;
+  context.lineWidth = 15;
   context.beginPath();
-  context.arc(0, -98, 15, 0, Math.PI * 2);
+  context.moveTo(-7, -43);
+  context.lineTo(-20, -23 + idleMotion);
+  context.lineTo(-27, -2);
+  context.stroke();
+
+  // Front leg
+  context.beginPath();
+  context.moveTo(7, -43);
+
+  if (action === "kick") {
+    context.lineTo(20 + attackExtension * 14, -31 - attackExtension * 10);
+    context.lineTo(42 + attackExtension * 34, -21 - attackExtension * 11);
+
+    frontFootX = 48 + attackExtension * 34;
+    frontFootY = -21 - attackExtension * 11;
+  } else if (action === "guard") {
+    let guardLift = Math.sin(performance.now() * 0.006) * 2;
+
+    context.lineTo(22, -29 - guardLift);
+    context.lineTo(15, -12 - guardLift);
+
+    frontFootX = 18;
+    frontFootY = -10 - guardLift;
+  } else {
+    context.lineTo(18, -23 - idleMotion);
+    context.lineTo(28, -2);
+  }
+
+  context.stroke();
+
+  // Feet
+  context.fillStyle = color;
+
+  context.beginPath();
+  context.ellipse(-27, 0, 11, 5, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.beginPath();
+  context.ellipse(frontFootX, frontFootY, 11, 5, 0, 0, Math.PI * 2);
   context.fill();
 
   // Torso
   context.fillStyle = color;
-  context.fillRect(-17, -80, 34, 45);
+  context.beginPath();
+  context.moveTo(-13, -82);
+  context.lineTo(10, -86);
+  context.lineTo(20, -44);
+  context.lineTo(-13, -42);
+  context.closePath();
+  context.fill();
 
-  // Arms held up in a fighting guard
+  // Head
+  context.fillStyle = "#e8b48e";
+  context.beginPath();
+  context.ellipse(4, -98, 14, 17, 0, 0, Math.PI * 2);
+  context.fill();
+
+  // Nose
+  context.beginPath();
+  context.moveTo(15, -101);
+  context.lineTo(23, -96);
+  context.lineTo(15, -93);
+  context.closePath();
+  context.fill();
+
+  // Hair
+  context.fillStyle = color;
+  context.beginPath();
+  context.moveTo(-10, -104);
+  context.quadraticCurveTo(1, -118, 13, -106);
+  context.lineTo(16, -103);
+  context.lineTo(-12, -103);
+  context.closePath();
+  context.fill();
+
+  // Eye
+  context.fillStyle = "#20242d";
+  context.beginPath();
+  context.arc(11, -99, 2, 0, Math.PI * 2);
+  context.fill();
+
+  // Back arm
   context.strokeStyle = color;
-  context.lineWidth = 10;
-  context.lineCap = "round";
-
-  context.beginPath();
-  context.moveTo(-10, -70);
-  context.lineTo(-25, -57);
-  context.lineTo(-28, -43);
-  context.stroke();
-
-  context.beginPath();
-  context.moveTo(10, -70);
-  context.lineTo(23, -83);
-  context.lineTo(32, -78);
-  context.stroke();
-
-  // Legs in a slightly bent stance
   context.lineWidth = 12;
-
   context.beginPath();
-  context.moveTo(-9, -38);
-  context.lineTo(-17, -19);
-  context.lineTo(-24, 0);
+  context.moveTo(-8, -70);
+  context.lineTo(-20, -79 + idleMotion);
+  context.lineTo(-16, -91);
   context.stroke();
 
+  // Back boxing glove
+  context.fillStyle = "#f1bc9b";
   context.beginPath();
-  context.moveTo(9, -38);
-  context.lineTo(17, -20);
-  context.lineTo(25, 0);
+  context.ellipse(-16, -94, 9, 8, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = color;
+  context.beginPath();
+  context.ellipse(-17, -95, 7, 6, 0, 0, Math.PI * 2);
+  context.fill();
+
+  // Front arm
+  context.strokeStyle = color;
+  context.lineWidth = 12;
+  context.beginPath();
+  context.moveTo(8, -71);
+
+  let fistX = 16;
+  let fistY = -94;
+
+  if (action === "punch") {
+    fistX = 32 + attackExtension * 36;
+    fistY = -76;
+
+    context.lineTo(23 + attackExtension * 12, -78);
+    context.lineTo(fistX, fistY);
+  } else if (action === "guard") {
+    fistX = 10;
+    fistY = -103 + idleMotion;
+
+    context.lineTo(17, -92);
+    context.lineTo(fistX, fistY);
+  } else {
+    context.lineTo(20, -82 + idleMotion);
+    context.lineTo(16, -94);
+
+    fistX = 16;
+    fistY = -94 + idleMotion;
+  }
+
   context.stroke();
+
+  // Front boxing glove
+  context.fillStyle = "#f1bc9b";
+  context.beginPath();
+  context.ellipse(fistX, fistY, 10, 9, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = color;
+  context.beginPath();
+  context.ellipse(fistX - 1, fistY - 1, 7, 6, 0, 0, Math.PI * 2);
+  context.fill();
 
   context.restore();
 }
@@ -200,8 +342,6 @@ function drawArena() {
 
   context.fillStyle = "#20242d";
   context.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Removed drawReactor(160, 300) so the arena stays clear.
 
   const floorY = 430;
 
@@ -225,6 +365,73 @@ function drawArena() {
   drawFighter(cpu, "#af3636");
 }
 
+const guardButton = document.querySelector("#guardButton");
+const kickButton = document.querySelector("#kickButton");
+const punchButton = document.querySelector("#punchButton");
+
+guardButton.addEventListener("pointerdown", function () {
+  player.guarding = true;
+  player.action = "guard";
+});
+
+guardButton.addEventListener("pointerup", function () {
+  player.guarding = false;
+  player.action = "idle";
+});
+
+guardButton.addEventListener("pointerleave", function () {
+  player.guarding = false;
+  player.action = "idle";
+});
+
+guardButton.addEventListener("pointercancel", function () {
+  player.guarding = false;
+  player.action = "idle";
+});
+
+punchButton.addEventListener("pointerdown", function () {
+  startPlayerAttack("punch");
+});
+
+kickButton.addEventListener("pointerdown", function () {
+  startPlayerAttack("kick");
+});
+
+function startPlayerAttack(action) {
+  if (player.action === "punch" || player.action === "kick") {
+    return;
+  }
+
+  player.action = action;
+  player.actionTime = 0.25;
+  resolveAttack(action);
+}
+
+function resolveAttack(action) {
+  const distance = Math.abs(cpu.x - player.x);
+  let range = 100;
+  let damage = 6;
+
+  if (action === "kick") {
+    range = 125;
+    damage = 10;
+  }
+
+  if (distance <= range) {
+    if (cpu.guarding) {
+      damage = damage * 0.25;
+    }
+
+    cpu.health = cpu.health - damage;
+
+    if (cpu.health < 0) {
+      cpu.health = 0;
+    }
+
+    console.log(action + " hit. CPU health: " + cpu.health);
+  }
+}
+
 let previousTime = 0;
 
 function gameLoop(time) {
@@ -236,12 +443,16 @@ function gameLoop(time) {
   if (keysPressed.ArrowLeft || keysPressed.ArrowRight) {
     moveX = 0;
 
-    if (keysPressed.ArrowLeft && !keysPressed.ArrowRight) {
+    if (keysPressed.ArrowLeft) {
       moveX = -1;
     }
 
-    if (keysPressed.ArrowRight && !keysPressed.ArrowLeft) {
+    if (keysPressed.ArrowRight) {
       moveX = 1;
+    }
+
+    if (keysPressed.ArrowLeft && keysPressed.ArrowRight) {
+      moveX = 0;
     }
   }
 
@@ -267,7 +478,7 @@ function gameLoop(time) {
     }
   }
 
-  if (cpu.x >= player.x) {
+  if (player.x < cpu.x) {
     player.facing = 1;
     cpu.facing = -1;
   } else {
@@ -276,12 +487,21 @@ function gameLoop(time) {
   }
 
   if (player.onGround) {
-  player.bobY = Math.sin(time * 0.006) * 2;
-} else {
-  player.bobY = 0;
-}
+    player.bobY = Math.sin(time * 0.006) * 2;
+  } else {
+    player.bobY = 0;
+  }
 
-cpu.bobY = Math.sin(time * 0.006 + 1) * 2;
+  cpu.bobY = Math.sin(time * 0.006 + 1) * 2;
+
+  if (player.actionTime > 0) {
+    player.actionTime = player.actionTime - deltaTime;
+
+    if (player.actionTime <= 0) {
+      player.action = "idle";
+      player.actionTime = 0;
+    }
+  }
 
   drawArena();
   requestAnimationFrame(gameLoop);
