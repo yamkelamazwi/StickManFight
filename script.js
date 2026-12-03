@@ -29,8 +29,14 @@ const cpu = {
   health: 100,
   guarding: false,
   action: "idle",
-  actionTime: 0
+  actionTime: 0,
+  decisionTime: 0.8,
+  guardTime: 0,
+  attacking: false
 };
+
+let roundOver = false;
+let winner = "";
 
 const movementStick = document.querySelector("#movementStick");
 const stickKnob = document.querySelector("#stickKnob");
@@ -76,6 +82,7 @@ function resetJoystick() {
   joystick.x = 0;
   joystick.y = 0;
   player.ultimateCharging = false;
+
   stickKnob.style.transform = "translate(-50%, -50%)";
 }
 
@@ -133,23 +140,22 @@ movementStick.addEventListener("pointercancel", function () {
   resetJoystick();
 });
 
-function drawReactor(x, y) {
-  const glow = context.createRadialGradient(x, y, 10, x, y, 100);
-  glow.addColorStop(0, "rgba(66, 217, 208, 0.35)");
-  glow.addColorStop(1, "rgba(66, 217, 208, 0)");
+function drawHealthBar(x, y, health, color, label) {
+  const safeHealth = Math.max(0, Math.min(100, health));
 
-  context.fillStyle = glow;
-  context.fillRect(x - 100, y - 100, 200, 200);
+  context.fillStyle = "rgba(0, 0, 0, 0.55)";
+  context.fillRect(x - 2, y - 2, 204, 18);
 
-  context.fillStyle = "#353d48";
-  context.fillRect(x - 35, y - 75, 70, 150);
+  context.fillStyle = "#1f242c";
+  context.fillRect(x, y, 200, 14);
 
-  context.fillStyle = "#42d9d0";
-  context.fillRect(x - 10, y - 55, 20, 110);
+  context.fillStyle = color;
+  context.fillRect(x, y, 200 * safeHealth / 100, 14);
 
-  context.fillStyle = "#788391";
-  context.fillRect(x - 50, y - 85, 100, 10);
-  context.fillRect(x - 50, y + 75, 100, 10);
+  context.fillStyle = "#ffffff";
+  context.font = "12px sans-serif";
+  context.textAlign = "left";
+  context.fillText(label, x, y - 6);
 }
 
 function drawFighter(fighter, color) {
@@ -175,8 +181,8 @@ function drawFighter(fighter, color) {
     progress = 1;
   }
 
-  let attackExtension = Math.sin(progress * Math.PI);
-  let idleMotion = Math.sin(performance.now() * 0.004 + fighter.x) * 2;
+  const attackExtension = Math.sin(progress * Math.PI);
+  const idleMotion = Math.sin(performance.now() * 0.004 + fighter.x) * 2;
   let frontFootX = 28;
   let frontFootY = -2;
 
@@ -196,7 +202,7 @@ function drawFighter(fighter, color) {
   context.lineTo(-27, -2);
   context.stroke();
 
-  // Front leg
+  // Front leg: kicks forward or lifts during guard.
   context.beginPath();
   context.moveTo(7, -43);
 
@@ -207,7 +213,7 @@ function drawFighter(fighter, color) {
     frontFootX = 48 + attackExtension * 34;
     frontFootY = -21 - attackExtension * 11;
   } else if (action === "guard") {
-    let guardLift = Math.sin(performance.now() * 0.006) * 2;
+    const guardLift = Math.sin(performance.now() * 0.006) * 2;
 
     context.lineTo(22, -29 - guardLift);
     context.lineTo(15, -12 - guardLift);
@@ -248,7 +254,7 @@ function drawFighter(fighter, color) {
   context.ellipse(4, -98, 14, 17, 0, 0, Math.PI * 2);
   context.fill();
 
-  // Nose
+  // Nose points toward the opponent
   context.beginPath();
   context.moveTo(15, -101);
   context.lineTo(23, -96);
@@ -256,7 +262,7 @@ function drawFighter(fighter, color) {
   context.closePath();
   context.fill();
 
-  // Hair
+  // Hair in the fighter's team color
   context.fillStyle = color;
   context.beginPath();
   context.moveTo(-10, -104);
@@ -361,8 +367,25 @@ function drawArena() {
     context.stroke();
   }
 
+  // Draw health bars every frame, after clearing the canvas.
+  drawHealthBar(20, 28, player.health, "#42d9d0", "PLAYER");
+  drawHealthBar(canvas.width - 220, 28, cpu.health, "#af3636", "CPU");
+
   drawFighter(player, "#2ba99f");
   drawFighter(cpu, "#af3636");
+
+  if (roundOver) {
+    context.fillStyle = "rgba(0, 0, 0, 0.65)";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+
+    context.fillStyle = "#ffffff";
+    context.textAlign = "center";
+    context.font = "bold 42px sans-serif";
+    context.fillText(winner + " WINS!", canvas.width / 2, canvas.height / 2 - 10);
+
+    context.font = "20px sans-serif";
+    context.fillText("Tap the arena to restart", canvas.width / 2, canvas.height / 2 + 32);
+  }
 }
 
 const guardButton = document.querySelector("#guardButton");
@@ -370,24 +393,25 @@ const kickButton = document.querySelector("#kickButton");
 const punchButton = document.querySelector("#punchButton");
 
 guardButton.addEventListener("pointerdown", function () {
+  if (roundOver) {
+    return;
+  }
+
   player.guarding = true;
   player.action = "guard";
 });
 
-guardButton.addEventListener("pointerup", function () {
+function stopPlayerGuard() {
   player.guarding = false;
-  player.action = "idle";
-});
 
-guardButton.addEventListener("pointerleave", function () {
-  player.guarding = false;
-  player.action = "idle";
-});
+  if (player.action === "guard") {
+    player.action = "idle";
+  }
+}
 
-guardButton.addEventListener("pointercancel", function () {
-  player.guarding = false;
-  player.action = "idle";
-});
+guardButton.addEventListener("pointerup", stopPlayerGuard);
+guardButton.addEventListener("pointerleave", stopPlayerGuard);
+guardButton.addEventListener("pointercancel", stopPlayerGuard);
 
 punchButton.addEventListener("pointerdown", function () {
   startPlayerAttack("punch");
@@ -398,13 +422,31 @@ kickButton.addEventListener("pointerdown", function () {
 });
 
 function startPlayerAttack(action) {
+  if (roundOver) {
+    return;
+  }
+
   if (player.action === "punch" || player.action === "kick") {
     return;
   }
 
+  player.guarding = false;
   player.action = action;
   player.actionTime = 0.25;
+
   resolveAttack(action);
+}
+
+function finishRoundIfNeeded() {
+  if (player.health <= 0) {
+    player.health = 0;
+    winner = "CPU";
+    roundOver = true;
+  } else if (cpu.health <= 0) {
+    cpu.health = 0;
+    winner = "PLAYER";
+    roundOver = true;
+  }
 }
 
 function resolveAttack(action) {
@@ -422,15 +464,143 @@ function resolveAttack(action) {
       damage = damage * 0.25;
     }
 
-    cpu.health = cpu.health - damage;
-
-    if (cpu.health < 0) {
-      cpu.health = 0;
-    }
-
+    cpu.health = Math.max(0, cpu.health - damage);
     console.log(action + " hit. CPU health: " + cpu.health);
+    finishRoundIfNeeded();
   }
 }
+
+function startCpuAttack(action) {
+  if (roundOver || cpu.attacking) {
+    return;
+  }
+
+  cpu.attacking = true;
+  cpu.guarding = false;
+  cpu.action = action;
+  cpu.actionTime = 0.25;
+
+  resolveCpuAttack(action);
+}
+
+function resolveCpuAttack(action) {
+  const distance = Math.abs(player.x - cpu.x);
+  let range = 100;
+  let damage = 6;
+
+  if (action === "kick") {
+    range = 125;
+    damage = 10;
+  }
+
+  if (distance <= range) {
+    if (player.guarding) {
+      damage = damage * 0.25;
+    }
+
+    player.health = Math.max(0, player.health - damage);
+    console.log(action + " hit the player. Health: " + player.health);
+    finishRoundIfNeeded();
+  }
+}
+
+function updateCpu(deltaTime) {
+  if (roundOver) {
+    return;
+  }
+
+  const distance = player.x - cpu.x;
+  const absoluteDistance = Math.abs(distance);
+
+  if (cpu.actionTime > 0) {
+    cpu.actionTime = cpu.actionTime - deltaTime;
+
+    if (cpu.actionTime <= 0) {
+      cpu.actionTime = 0;
+      cpu.attacking = false;
+
+      if (!cpu.guarding) {
+        cpu.action = "idle";
+      }
+    }
+  }
+
+  if (cpu.guarding) {
+    cpu.guardTime = cpu.guardTime - deltaTime;
+
+    if (cpu.guardTime <= 0) {
+      cpu.guarding = false;
+      cpu.action = "idle";
+      cpu.decisionTime = 0.4;
+    }
+  }
+
+  if (cpu.attacking || cpu.guarding) {
+    return;
+  }
+
+  // Move toward the player until close enough to attack.
+  if (absoluteDistance > 125) {
+    const direction = distance > 0 ? 1 : -1;
+    cpu.x = cpu.x + direction * 120 * deltaTime;
+    cpu.x = Math.max(35, Math.min(canvas.width - 35, cpu.x));
+    return;
+  }
+
+  cpu.decisionTime = cpu.decisionTime - deltaTime;
+
+  if (cpu.decisionTime > 0) {
+    return;
+  }
+
+  cpu.decisionTime = 0.7 + Math.random() * 0.8;
+
+  const choice = Math.floor(Math.random() * 3);
+
+  if (choice === 0) {
+    startCpuAttack("punch");
+  } else if (choice === 1) {
+    startCpuAttack("kick");
+  } else {
+    cpu.guarding = true;
+    cpu.guardTime = 0.5 + Math.random() * 0.7;
+    cpu.action = "guard";
+  }
+}
+
+function restartRound() {
+  player.x = 250;
+  player.y = 430;
+  player.facing = 1;
+  player.velocityY = 0;
+  player.onGround = true;
+  player.health = 100;
+  player.action = "idle";
+  player.actionTime = 0;
+  player.guarding = false;
+  player.bobY = 0;
+
+  cpu.x = 720;
+  cpu.y = 430;
+  cpu.facing = -1;
+  cpu.health = 100;
+  cpu.action = "idle";
+  cpu.actionTime = 0;
+  cpu.guarding = false;
+  cpu.guardTime = 0;
+  cpu.decisionTime = 0.8;
+  cpu.attacking = false;
+  cpu.bobY = 0;
+
+  roundOver = false;
+  winner = "";
+}
+
+canvas.addEventListener("pointerdown", function () {
+  if (roundOver) {
+    restartRound();
+  }
+});
 
 let previousTime = 0;
 
@@ -438,68 +608,88 @@ function gameLoop(time) {
   const deltaTime = Math.min((time - previousTime) / 1000, 0.033);
   previousTime = time;
 
-  let moveX = joystick.x;
+  if (!roundOver) {
+    let moveX = joystick.x;
 
-  if (keysPressed.ArrowLeft || keysPressed.ArrowRight) {
-    moveX = 0;
-
-    if (keysPressed.ArrowLeft) {
-      moveX = -1;
-    }
-
-    if (keysPressed.ArrowRight) {
-      moveX = 1;
-    }
-
-    if (keysPressed.ArrowLeft && keysPressed.ArrowRight) {
+    if (keysPressed.ArrowLeft || keysPressed.ArrowRight) {
       moveX = 0;
+
+      if (keysPressed.ArrowLeft && !keysPressed.ArrowRight) {
+        moveX = -1;
+      }
+
+      if (keysPressed.ArrowRight && !keysPressed.ArrowLeft) {
+        moveX = 1;
+      }
     }
-  }
 
-  player.x += moveX * player.speed * deltaTime;
-  player.x = Math.max(35, Math.min(canvas.width - 35, player.x));
+    player.x = player.x + moveX * player.speed * deltaTime;
+    player.x = Math.max(35, Math.min(canvas.width - 35, player.x));
 
-  if (
-    (joystick.y < -0.6 || keysPressed.ArrowUp) &&
-    player.onGround
-  ) {
-    player.velocityY = -520;
-    player.onGround = false;
-  }
-
-  if (!player.onGround) {
-    player.y += player.velocityY * deltaTime;
-    player.velocityY += 1400 * deltaTime;
-
-    if (player.y >= 430) {
-      player.y = 430;
-      player.velocityY = 0;
-      player.onGround = true;
+    if (
+      (joystick.y < -0.6 || keysPressed.ArrowUp) &&
+      player.onGround
+    ) {
+      player.velocityY = -520;
+      player.onGround = false;
     }
-  }
 
-  if (player.x < cpu.x) {
-    player.facing = 1;
-    cpu.facing = -1;
-  } else {
-    player.facing = -1;
-    cpu.facing = 1;
-  }
+    if (!player.onGround) {
+      player.y = player.y + player.velocityY * deltaTime;
+      player.velocityY = player.velocityY + 1400 * deltaTime;
 
-  if (player.onGround) {
-    player.bobY = Math.sin(time * 0.006) * 2;
-  } else {
-    player.bobY = 0;
-  }
+      if (player.y >= 430) {
+        player.y = 430;
+        player.velocityY = 0;
+        player.onGround = true;
+      }
+    }
 
-  cpu.bobY = Math.sin(time * 0.006 + 1) * 2;
+    updateCpu(deltaTime);
 
-  if (player.actionTime > 0) {
-    player.actionTime = player.actionTime - deltaTime;
+    // Keep fighters from passing through each other.
+    const spacing = 48;
+    const horizontalDistance = cpu.x - player.x;
 
-    if (player.actionTime <= 0) {
-      player.action = "idle";
-      player.actionTime = 0;
+    if (Math.abs(horizontalDistance) < spacing) {
+      if (horizontalDistance >= 0) {
+        cpu.x = player.x + spacing;
+      } else {
+        cpu.x = player.x - spacing;
+      }
+
+      cpu.x = Math.max(35, Math.min(canvas.width - 35, cpu.x));
+    }
+
+    // Face each other, including after they switch sides.
+    if (player.x < cpu.x) {
+      player.facing = 1;
+      cpu.facing = -1;
+    } else {
+      player.facing = -1;
+      cpu.facing = 1;
+    }
+
+    if (player.onGround) {
+      player.bobY = Math.sin(time * 0.006) * 2;
+    } else {
+      player.bobY = 0;
+    }
+
+    cpu.bobY = Math.sin(time * 0.006 + 1) * 2;
+
+    if (player.actionTime > 0) {
+      player.actionTime = player.actionTime - deltaTime;
+
+      if (player.actionTime <= 0) {
+        player.actionTime = 0;
+
+        if (player.guarding) {
+          player.action = "guard";
+        } else {
+          player.action = "idle";
+        }
+      }
     }
   }
 
