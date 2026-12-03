@@ -83,11 +83,15 @@ body {
   }
 }
 
+
+/* Mobile fighting controls */
 .mobile-controls {
+  box-sizing: border-box;
   display: none;
   height: 130px;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   padding: 10px 14px;
   border-top: 2px solid #687386;
   background: #343b46;
@@ -96,6 +100,8 @@ body {
 }
 
 .movement-stick {
+  flex: 0 0 96px;
+  box-sizing: border-box;
   width: 96px;
   height: 96px;
   position: relative;
@@ -106,25 +112,32 @@ body {
 }
 
 .stick-knob {
+  box-sizing: border-box;
   width: 42px;
   height: 42px;
   position: absolute;
-  left: 24px;
-  top: 24px;
+  left: 50%;
+  top: 50%;
   border: 2px solid #aab4c3;
   border-radius: 50%;
   background: #596477;
-  transform: translate(0, 0);
+  transform: translate(-50%, -50%);
+  transition: background 0.08s linear;
 }
 
 .action-controls {
   display: grid;
   grid-template-columns: repeat(3, 58px);
   gap: 8px;
+  align-items: center;
+  margin-left: auto;
 }
 
 .action-controls button {
+  width: 58px;
+  height: 58px;
   min-height: 58px;
+  box-sizing: border-box;
   border: 2px solid #9aa5b5;
   border-radius: 50%;
   background: #3d4654;
@@ -133,8 +146,45 @@ body {
   touch-action: manipulation;
 }
 
+.action-controls button:active {
+  background: #596477;
+  transform: scale(0.96);
+}
+
 @media (pointer: coarse), (max-width: 700px) {
   .mobile-controls {
     display: flex;
+  }
+}
+
+@media (max-width: 380px) {
+  .mobile-controls {
+    height: 112px;
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .movement-stick {
+    flex-basis: 76px;
+    width: 76px;
+    height: 76px;
+  }
+
+  .stick-knob {
+    width: 36px;
+    height: 36px;
+  }
+
+  .action-controls {
+    grid-template-columns: repeat(3, minmax(46px, 1fr));
+    gap: 5px;
+  }
+
+  .action-controls button {
+    width: 100%;
+    height: 46px;
+    min-height: 46px;
+    padding: 2px;
+    font-size: 11px;
   }
 }
