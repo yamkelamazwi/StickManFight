@@ -1,0 +1,140 @@
+.game {
+  width: min(100%, 960px);
+  margin: 0 auto;
+  padding: 8px;
+}
+
+.fight-ui {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fighter-status {
+  min-height: 42px;
+  padding: 8px 10px;
+  background: #202633;
+  border: 1px solid #465064;
+  border-radius: 8px;
+}
+
+.fighter-status h2 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.fighter-status label {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.7rem;
+}
+
+progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #e8c547;
+}
+
+.opponent-status progress {
+  accent-color: #e44c4c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.game {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Add wider-screen spacing on tablets and desktops */
+@media (min-width: 700px) {
+  body {
+    padding: 16px;
+  }
+
+  .game {
+    max-width: 960px;
+  }
+}
+
+.mobile-controls {
+  display: none;
+  height: 130px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 2px solid #687386;
+  background: #343b46;
+  touch-action: none;
+  user-select: none;
+}
+
+.movement-stick {
+  width: 96px;
+  height: 96px;
+  position: relative;
+  border: 3px solid #7d8999;
+  border-radius: 50%;
+  background: rgba(8, 12, 20, 0.55);
+  touch-action: none;
+}
+
+.stick-knob {
+  width: 42px;
+  height: 42px;
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  border: 2px solid #aab4c3;
+  border-radius: 50%;
+  background: #596477;
+  transform: translate(0, 0);
+}
+
+.action-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  gap: 8px;
+}
+
+.action-controls button {
+  min-height: 58px;
+  border: 2px solid #9aa5b5;
+  border-radius: 50%;
+  background: #3d4654;
+  color: white;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+  .mobile-controls {
+    display: flex;
+  }
+}
