@@ -1,81 +1,190 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stick Fighter</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="script.js" defer></script>
-</head>
-<body>
-  <main class="game">
-  <section class="fight-ui" aria-label="Fight status">
+.game {
+  width: min(100%, 960px);
+  margin: 0 auto;
+  padding: 8px;
+}
 
-    <div class="fighter-status">
-  <h2>YELLOW</h2>
+.fight-ui {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 
-  <label>
-    Health
-    <progress id="yellowHealth" value="100" max="100"></progress>
-  </label>
+.fighter-status {
+  min-height: 42px;
+  padding: 8px 10px;
+  background: #202633;
+  border: 1px solid #465064;
+  border-radius: 8px;
+}
 
-  <label>
-    Energy
-    <progress id="yellowEnergy" value="100" max="100"></progress>
-  </label>
+.fighter-status h2 {
+  margin: 0;
+  font-size: 0.9rem;
+}
 
-  <label>
-    Rage
-    <progress id="yellowRage" value="0" max="100"></progress>
-  </label>
+.fighter-status label {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.7rem;
+}
 
-  <label>
-    Guard
-    <progress id="yellowGuard" value="100" max="100"></progress>
-  </label>
-</div>
-<div class="fighter-status opponent-status">
-  <h2>RED · CPU</h2>
+progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #e8c547;
+}
 
-  <label>
-    Health
-    <progress id="redHealth" value="100" max="100"></progress>
-  </label>
+.opponent-status progress {
+  accent-color: #e44c4c;
+}
 
-  <label>
-    Energy
-    <progress id="redEnergy" value="100" max="100"></progress>
-  </label>
+* {
+  box-sizing: border-box;
+}
 
-  <label>
-    Rage
-    <progress id="redRage" value="0" max="100"></progress>
-  </label>
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
 
-  <label>
-    Guard
-    <progress id="redGuard" value="100" max="100"></progress>
-  </label>
-</div>
+.game {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+}
 
-  </section>
+#gameCanvas {
+  display: block;
+  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
 
-  <canvas id="gameCanvas"></canvas>
-  <section class="mobile-controls" aria-label="Mobile controls">
-  <div
-    id="movementStick"
-    class="movement-stick"
-    aria-label="Movement joystick"
-  >
-    <div id="stickKnob" class="stick-knob"></div>
-  </div>
+/* Add wider-screen spacing on tablets and desktops */
+@media (min-width: 700px) {
+  body {
+    padding: 16px;
+  }
 
-  <div class="action-controls">
-    <button id="guardButton" type="button">GUARD</button>
-    <button id="kickButton" type="button">KICK</button>
-    <button id="punchButton" type="button">PUNCH</button>
-  </div>
-</section>
-</main>
-</body>
-</html>
+  .game {
+    max-width: 960px;
+  }
+}
+
+
+/* Mobile fighting controls */
+.mobile-controls {
+  box-sizing: border-box;
+  display: none;
+  height: 130px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+  border-top: 2px solid #687386;
+  background: #343b46;
+  touch-action: none;
+  user-select: none;
+}
+
+.movement-stick {
+  flex: 0 0 96px;
+  box-sizing: border-box;
+  width: 96px;
+  height: 96px;
+  position: relative;
+  border: 3px solid #7d8999;
+  border-radius: 50%;
+  background: rgba(8, 12, 20, 0.55);
+  touch-action: none;
+}
+
+.stick-knob {
+  box-sizing: border-box;
+  width: 42px;
+  height: 42px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border: 2px solid #aab4c3;
+  border-radius: 50%;
+  background: #596477;
+  transform: translate(-50%, -50%);
+  transition: background 0.08s linear;
+}
+
+.action-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.action-controls button {
+  width: 58px;
+  height: 58px;
+  min-height: 58px;
+  box-sizing: border-box;
+  border: 2px solid #9aa5b5;
+  border-radius: 50%;
+  background: #3d4654;
+  color: white;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.action-controls button:active {
+  background: #596477;
+  transform: scale(0.96);
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+  .mobile-controls {
+    display: flex;
+  }
+}
+
+@media (max-width: 380px) {
+  .mobile-controls {
+    height: 112px;
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .movement-stick {
+    flex-basis: 76px;
+    width: 76px;
+    height: 76px;
+  }
+
+  .stick-knob {
+    width: 36px;
+    height: 36px;
+  }
+
+  .action-controls {
+    grid-template-columns: repeat(3, minmax(46px, 1fr));
+    gap: 5px;
+  }
+
+  .action-controls button {
+    width: 100%;
+    height: 46px;
+    min-height: 46px;
+    padding: 2px;
+    font-size: 11px;
+  }
+}
