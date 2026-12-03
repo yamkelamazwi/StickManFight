@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stick Fighter</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="game">
+  <section class="fight-ui" aria-label="Fight status">
+
+    <div class="fighter-status">
+  <h2>YELLOW</h2>
+
+  <label>
+    Health
+    <progress id="yellowHealth" value="100" max="100"></progress>
+  </label>
+
+  <label>
+    Energy
+    <progress id="yellowEnergy" value="100" max="100"></progress>
+  </label>
+
+  <label>
+    Rage
+    <progress id="yellowRage" value="0" max="100"></progress>
+  </label>
+
+  <label>
+    Guard
+    <progress id="yellowGuard" value="100" max="100"></progress>
+  </label>
+</div>
+<div class="fighter-status opponent-status">
+  <h2>RED · CPU</h2>
+
+  <label>
+    Health
+    <progress id="redHealth" value="100" max="100"></progress>
+  </label>
+
+  <label>
+    Energy
+    <progress id="redEnergy" value="100" max="100"></progress>
+  </label>
+
+  <label>
+    Rage
+    <progress id="redRage" value="0" max="100"></progress>
+  </label>
+
+  <label>
+    Guard
+    <progress id="redGuard" value="100" max="100"></progress>
+  </label>
+</div>
+
+  </section>
+
+  <canvas id="gameCanvas"></canvas>
+  <section class="mobile-controls" aria-label="Mobile controls">
+  <div
+    id="movementStick"
+    class="movement-stick"
+    aria-label="Movement joystick"
+  >
+    <div id="stickKnob" class="stick-knob"></div>
+  </div>
+
+  <div class="action-controls">
+    <button id="guardButton" type="button">GUARD</button>
+    <button id="kickButton" type="button">KICK</button>
+    <button id="punchButton" type="button">PUNCH</button>
+  </div>
+</section>
+</main>
+</body>
+</html>
