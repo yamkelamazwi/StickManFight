@@ -8,9 +8,6 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-}
-
-body {
   background: #171b23;
 }
 
@@ -22,6 +19,8 @@ body {
   padding: 8px;
   display: flex;
   flex-direction: column;
+  font-family: sans-serif;
+  color: #ffffff;
 }
 
 .fight-ui {
@@ -29,6 +28,7 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-bottom: 8px;
+  flex: 0 0 auto;
 }
 
 .fighter-status {
@@ -40,7 +40,7 @@ body {
 }
 
 .fighter-status h2 {
-  margin: 0;
+  margin: 0 0 4px;
   font-size: 0.9rem;
 }
 
@@ -49,7 +49,6 @@ body {
   grid-template-columns: 48px 1fr;
   align-items: center;
   gap: 6px;
-  margin-top: 4px;
   font-size: 0.7rem;
 }
 
@@ -68,10 +67,12 @@ progress {
   width: 100%;
   flex: 1 1 0;
   min-width: 0;
-  min-height: 0;
+  min-height: 180px;
+  background: #20242d;
+  touch-action: none;
 }
 
-/* On-screen fighting controls: visible on desktop and mobile. */
+/* Visible on desktop and mobile */
 .mobile-controls {
   box-sizing: border-box;
   display: flex;
@@ -90,7 +91,6 @@ progress {
 
 .movement-stick {
   flex: 0 0 96px;
-  box-sizing: border-box;
   width: 96px;
   height: 96px;
   position: relative;
@@ -102,7 +102,6 @@ progress {
 }
 
 .stick-knob {
-  box-sizing: border-box;
   width: 42px;
   height: 42px;
   position: absolute;
@@ -112,7 +111,8 @@ progress {
   border-radius: 50%;
   background: #596477;
   transform: translate(-50%, -50%);
-  transition: background 0.08s linear;
+  transition: transform 0.05s linear,
+              background 0.08s linear;
   pointer-events: none;
 }
 
@@ -128,24 +128,39 @@ progress {
   width: 58px;
   height: 58px;
   min-height: 58px;
-  box-sizing: border-box;
   border: 2px solid #9aa5b5;
   border-radius: 50%;
-  background: #3d4654;
   color: #ffffff;
   font-weight: 700;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
-.action-controls button:active {
-  background: #596477;
-  transform: scale(0.96);
+.action-controls #guardButton {
+  background: #46658c;
+  border-color: #a9c8ed;
 }
 
-/* Desktop spacing */
+.action-controls #punchButton {
+  background: #2ba99f;
+  border-color: #91ddd6;
+}
+
+.action-controls #kickButton {
+  background: #af3636;
+  border-color: #ed9a9a;
+}
+
+.action-controls button:active,
+.action-controls button.is-active {
+  filter: brightness(1.18);
+  transform: scale(0.94);
+}
+
+/* Desktop and tablet spacing */
 @media (min-width: 700px) {
   body {
     padding: 16px;
@@ -154,7 +169,6 @@ progress {
   .game {
     height: calc(100vh - 32px);
     height: calc(100dvh - 32px);
-    max-width: 960px;
   }
 }
 
@@ -179,12 +193,12 @@ progress {
   }
 
   .action-controls {
-    grid-template-columns: repeat(3, minmax(46px, 1fr));
+    grid-template-columns: repeat(3, 46px);
     gap: 5px;
   }
 
   .action-controls button {
-    width: 100%;
+    width: 46px;
     height: 46px;
     min-height: 46px;
     padding: 2px;
