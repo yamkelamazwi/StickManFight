@@ -40,7 +40,25 @@ const player = {
   comboStep: 0,
   comboTimer: 0,
   comboMeter: 0,
-  bufferedAttack: null
+  bufferedAttack: null,
+  pose: {
+  torso: 0,
+  head: 0,
+
+  upperArmFront: 0,
+  lowerArmFront: 0,
+
+  upperArmBack: 0,
+  lowerArmBack: 0,
+
+  upperLegFront: 0,
+  lowerLegFront: 0,
+
+  upperLegBack: 0,
+  lowerLegBack: 0
+},
+
+targetPose: {}
 };
 
 const cpu = {
@@ -72,7 +90,26 @@ const cpu = {
   comboStep: 0,
   comboTimer: 0,
   comboMeter: 0,
-  bufferedAttack: null
+  bufferedAttack: null,
+  pose: {
+  torso: 0,
+  head: 0,
+
+  upperArmFront: 0,
+  lowerArmFront: 0,
+
+  upperArmBack: 0,
+  lowerArmBack: 0,
+
+  upperLegFront: 0,
+  lowerLegFront: 0,
+
+  upperLegBack: 0,
+  lowerLegBack: 0
+},
+
+targetPose: {}
+
 };
 
 const match = {
@@ -745,6 +782,59 @@ function drawEffects() {
   }
 }
 
+const poses = {
+  idle: {
+    torso: 0,
+    head: 0,
+
+    upperArmFront: 15,
+    lowerArmFront: 20,
+
+    upperArmBack: -15,
+    lowerArmBack: -20,
+
+    upperLegFront: 10,
+    lowerLegFront: -10,
+
+    upperLegBack: -10,
+    lowerLegBack: 10
+  },
+
+  guard: {
+    torso: 8,
+    head: -4,
+
+    upperArmFront: -75,
+    lowerArmFront: -40,
+
+    upperArmBack: -60,
+    lowerArmBack: -25,
+
+    upperLegFront: 5,
+    lowerLegFront: 0,
+
+    upperLegBack: -5,
+    lowerLegBack: 0
+  },
+
+  hit: {
+    torso: -12,
+    head: -10,
+
+    upperArmFront: -35,
+    lowerArmFront: 15,
+
+    upperArmBack: 15,
+    lowerArmBack: 10,
+
+    upperLegFront: -5,
+    lowerLegFront: 10,
+
+    upperLegBack: 10,
+    lowerLegBack: 0
+  }
+};
+
 function drawFighter(fighter, color) {
   const action =
     fighter.action ||
@@ -758,11 +848,18 @@ function drawFighter(fighter, color) {
       fighter.attack.duration;
   }
 
-  const attackMotion =
-    Math.sin(
-      progress *
-        Math.PI
-    );
+  let attackMotion = 0;
+
+if (progress < 0.35) {
+
+  attackMotion =
+   -(progress / 0.35);
+
+} else {
+
+  attackMotion =
+   (progress - 0.35) / 0.65;
+}
 
   const breathing =
     Math.sin(
@@ -774,7 +871,19 @@ function drawFighter(fighter, color) {
     Math.sin(
       fighter.poseTime *
         1.7
-    ) * 3;
+    ) * 5;
+
+    const shoulderBounce =
+
+ Math.sin(
+
+ fighter.poseTime *
+
+ 2.2
+
+ ) * 2;
+
+
 
   const drawColor =
     fighter.hitFlash > 0
@@ -783,27 +892,51 @@ function drawFighter(fighter, color) {
 
   let walkAmount = 0;
 
-  if (
-    fighter.moving &&
-    fighter.onGround !== false
-  ) {
-    walkAmount =
-      Math.sin(
-        fighter.poseTime *
-          10
-      );
-  }
+if (
+ fighter.moving &&
+ fighter.onGround !== false
+) {
+
+ walkAmount =
+  Math.sin(
+   fighter.poseTime * 8
+  );
+
+ fighter.targetPose.upperLegFront =
+  walkAmount * 32;
+
+ fighter.targetPose.upperLegBack =
+  -walkAmount * 32;
+
+ fighter.targetPose.upperArmFront =
+  -walkAmount * 22;
+
+ fighter.targetPose.upperArmBack =
+  walkAmount * 22;
+}
+
+const hipRotation =
+
+ walkAmount * 0.08;
 
   let frontFootX = 28;
   let frontFootY = -2;
 
   context.save();
   context.translate(
-    fighter.x,
-    fighter.y +
-      fighter.bobY +
-      fighter.torsoY
-  );
+
+ fighter.x,
+
+ fighter.y +
+
+ fighter.bobY +
+
+ fighter.torsoY +
+
+ weightShift * 0.15
+
+ );
+
   context.scale(
     fighter.facing,
     1
@@ -849,49 +982,85 @@ function drawFighter(fighter, color) {
   }
 
   let torsoRotate =
-    weightShift *
-    0.04;
+ (weightShift * 0.04) +
+ (fighter.pose.torso * Math.PI / 180);
 
-  if (
-    action ===
-    "punch"
-  ) {
-    torsoRotate +=
-      attackMotion *
-      0.13;
-  } else if (
-    action ===
-    "kick"
-  ) {
-    torsoRotate -=
-      attackMotion *
-      0.08;
-  } else if (
-    action ===
-    "hit"
-  ) {
-    torsoRotate -=
-      0.16;
-  } else if (
-    action ===
-    "block"
-  ) {
-    torsoRotate +=
-      0.05;
-  } else if (
-    action ===
-    "victory"
-  ) {
-    torsoRotate =
-      -0.07;
-  }
+if (
 
-  context.rotate(
-    torsoRotate
-  );
+ action ===
+
+ "punch"
+
+) {
+
+ if (progress < 0.35) {
+
+  torsoRotate -= 0.25;
+
+ } else {
+
+  torsoRotate +=
+  attackMotion * 0.28;
+
+ }
+
+} else if (
+
+ action ===
+
+ "kick"
+
+) {
+
+ torsoRotate -=
+ attackMotion * 0.08;
+
+} else if (
+
+ action ===
+
+ "hit"
+
+) {
+
+ torsoRotate -=
+ 0.16;
+
+} else if (
+
+ action ===
+
+ "block"
+
+) {
+
+ torsoRotate +=
+ 0.05;
+
+} else if (
+
+ action ===
+
+ "victory"
+
+) {
+
+ torsoRotate =
+ -0.07;
+
+}
+
+context.rotate(
+
+ torsoRotate + hipRotation
+
+);
 
   // Back leg
-  let backKneeX = -20;
+  let backKneeX =
+-20 +
+fighter.pose.upperLegBack * 0.35;
+
   let backFootX = -27;
 
   if (walkAmount) {
@@ -927,11 +1096,22 @@ function drawFighter(fighter, color) {
 
   // Front leg
   const frontKneeX =
-    walkAmount
-      ? 20 +
-        walkAmount *
-          7
-      : 18;
+
+ (
+
+  walkAmount
+
+  ? 20 +
+
+  walkAmount * 7
+
+  : 18
+
+ )
+
+ +
+
+ fighter.pose.upperLegFront * 0.35;
 
   if (walkAmount) {
     frontFootX =
@@ -1062,11 +1242,12 @@ function drawFighter(fighter, color) {
 
   context.beginPath();
   context.moveTo(
-    -15,
-    -82 -
-      breathing *
-        0.2
-  );
+
+ -15,
+
+ -82 - breathing * 0.6
+
+);
   context.quadraticCurveTo(
     -17,
     -61,
@@ -1078,13 +1259,16 @@ function drawFighter(fighter, color) {
     -44
   );
   context.quadraticCurveTo(
-    16,
-    -65,
-    10,
-    -86 -
-      breathing *
-        0.2
-  );
+
+ 16,
+
+ -65,
+
+ 10,
+
+ -86 - breathing * 0.6
+
+);
   context.closePath();
   context.fill();
 
@@ -1096,15 +1280,14 @@ function drawFighter(fighter, color) {
   );
 
   context.rotate(
-    (
-      action ===
-      "hit"
-        ? -0.13
-        : weightShift *
-          0.012
-    ) +
-      fighter.headTilt
-  );
+
+ (weightShift * 0.025) +
+
+ fighter.headTilt +
+
+ (fighter.pose.head * Math.PI / 180)
+
+);
 
   context.fillStyle =
     fighter.hitFlash >
@@ -1217,9 +1400,12 @@ function drawFighter(fighter, color) {
     13;
   context.beginPath();
   context.moveTo(
-    -8,
-    -70
-  );
+
+ -8,
+
+ -70 + shoulderBounce
+
+);
 
   if (
     action ===
@@ -1234,16 +1420,18 @@ function drawFighter(fighter, color) {
       -108
     );
   } else {
-    context.lineTo(
-      -21,
-      -78 +
-        breathing
-    );
-    context.lineTo(
-      -16,
-      -91
-    );
-  }
+
+ context.lineTo(
+  -21 + fighter.pose.upperArmBack * 0.15,
+  -78 + breathing - fighter.pose.upperArmBack * 0.08
+ );
+
+ context.lineTo(
+  -16 + fighter.pose.upperArmBack * 0.22,
+  -91 - fighter.pose.upperArmBack * 0.12
+ );
+
+}
 
   context.stroke();
 
@@ -1277,39 +1465,97 @@ function drawFighter(fighter, color) {
     13;
   context.beginPath();
   context.moveTo(
-    8,
-    -71
-  );
 
-  let fistX = 16;
-  let fistY = -94;
+ 8,
+
+ -71 + shoulderBounce
+
+);
+
+
+  let fistX =
+16 +
+fighter.pose.upperArmFront * 0.18;
+
+let fistY =
+-94 -
+fighter.pose.upperArmFront * 0.08;
 
   if (
-    action ===
-    "punch"
-  ) {
-    fistX =
-      32 +
-      attackMotion *
-        36;
-    fistY = -76;
 
-    context.quadraticCurveTo(
-      22 +
-        attackMotion *
-          8,
-      -84,
-      fistX,
-      fistY
-    );
-  } else if (
-    action ===
-      "guard" ||
-    action ===
-      "block"
-  ) {
-    fistX = 10;
-    fistY = -103;
+ action ===
+
+ "punch"
+
+ ) {
+
+ if (progress < 0.35) {
+
+  fistX = 10;
+
+  fistY = -96;
+
+  context.quadraticCurveTo(
+
+   5,
+
+   -88,
+
+   fistX,
+
+   fistY
+
+  );
+
+ } else {
+
+  fistX =
+   30 +
+   attackMotion * 48;
+
+  fistY = -76;
+
+  context.quadraticCurveTo(
+
+   30,
+
+   -86,
+
+   fistX,
+
+   fistY
+
+  );
+
+ }
+
+ } else if (
+
+ action ===
+
+ "guard" ||
+
+ action ===
+
+ "block"
+
+ ) {
+
+ fistX = 10;
+
+ fistY = -103;
+
+ context.quadraticCurveTo(
+
+  20,
+
+  -98,
+
+  fistX,
+
+  fistY
+
+ );
 
     context.quadraticCurveTo(
       20,
@@ -3423,12 +3669,39 @@ function updateAttack(
   }
 }
 
+function blendPose(fighter, deltaTime) {
+
+  const speed = 10;
+
+  for (const key in fighter.pose) {
+
+    fighter.pose[key] +=
+      (fighter.targetPose[key] - fighter.pose[key]) *
+      speed *
+      deltaTime;
+  }
+}
+
 function updateFighterStatus(
   fighter,
   deltaTime
 ) {
   fighter.poseTime +=
     deltaTime;
+
+    if (fighter.action === "idle") {
+  fighter.targetPose = poses.idle;
+}
+
+if (fighter.action === "guard") {
+  fighter.targetPose = poses.guard;
+}
+
+if (fighter.action === "hit") {
+  fighter.targetPose = poses.hit;
+}
+
+blendPose(fighter, deltaTime);
 
   if (
     fighter.comboTimer >
