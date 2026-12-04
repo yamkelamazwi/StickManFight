@@ -99,6 +99,11 @@ let hitStopTimer = 0;
 let screenShake = 0;
 let screenShakeStrength = 0;
 let arenaFlash = 0;
+let paused = false;
+let soundMuted = false;
+let highContrast = false;
+let audioContext = null;
+let lastCountdownCue = null;
 
 const effects = [];
 
@@ -148,12 +153,106 @@ const attackData = {
   }
 };
 
+function unlockAudio() {
+  try {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) {
+      return null;
+    }
+
+    if (!audioContext) {
+      audioContext = new AudioContextClass();
+    }
+
+    if (audioContext.state === "suspended") {
+      audioContext.resume();
+    }
+
+    return audioContext;
+  } catch (error) {
+    return null;
+  }
+}
+
+function playTone(frequency, duration, type, volume, slide) {
+  if (soundMuted) {
+    return;
+  }
+
+  const audio = unlockAudio();
+
+  if (!audio) {
+    return;
+  }
+
+  try {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const now = audio.currentTime;
+    const endFrequency = Math.max(1, frequency + slide);
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, now);
+    oscillator.frequency.exponentialRampToValueAtTime(
+      endFrequency,
+      now + duration
+    );
+
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  } catch (error) {
+    // Sound is optional; the game continues if audio is unavailable.
+  }
+}
+
+function playGameSound(name) {
+  if (name === "hit") {
+    playTone(150, 0.09, "triangle", 0.07, -80);
+  } else if (name === "block") {
+    playTone(420, 0.08, "square", 0.035, -150);
+  } else if (name === "countdown") {
+    playTone(520, 0.1, "sine", 0.045, 80);
+  } else if (name === "fight") {
+    playTone(660, 0.22, "triangle", 0.06, 220);
+  } else if (name === "ko") {
+    playTone(180, 0.45, "sawtooth", 0.07, -130);
+  } else if (name === "victory") {
+    playTone(440, 0.16, "triangle", 0.05, 180);
+    window.setTimeout(function () {
+      playTone(660, 0.22, "triangle", 0.05, 220);
+    }, 140);
+  }
+}
+
+function vibrate(pattern) {
+  if (typeof navigator !== "undefined" && navigator.vibrate) {
+    navigator.vibrate(pattern);
+  }
+}
+
+function togglePause() {
+  if (match.phase === "results" || match.phase === "ko") {
+    return;
+  }
+
+  paused = !paused;
+  unlockAudio();
+}
+
 window.addEventListener("keydown", function (event) {
   if (
     event.key === "ArrowLeft" ||
     event.key === "ArrowRight" ||
     event.key === "ArrowUp" ||
-    event.key === "ArrowDown"
+    event.key === "ArrowDown" ||
+    event.code === "Space"
   ) {
     event.preventDefault();
   }
@@ -164,7 +263,30 @@ window.addEventListener("keydown", function (event) {
     return;
   }
 
+  unlockAudio();
+
   const key = event.key.toLowerCase();
+
+  if (key === "escape" || event.code === "Space") {
+    togglePause();
+    return;
+  }
+
+  if (key === "r") {
+    startMatch();
+    paused = false;
+    return;
+  }
+
+  if (key === "m") {
+    soundMuted = !soundMuted;
+    return;
+  }
+
+  if (key === "c") {
+    highContrast = !highContrast;
+    return;
+  }
 
   if (key === "z" || key === "j") {
     startAttack(player, "punch");
@@ -182,6 +304,7 @@ window.addEventListener("blur", function () {
   keysPressed.ArrowRight = false;
   keysPressed.ArrowUp = false;
   keysPressed.ArrowDown = false;
+  keysPressed[" "] = false;
 });
 
 function resetJoystick() {
@@ -194,6 +317,7 @@ function resetJoystick() {
 }
 
 movementStick.addEventListener("pointerdown", function (event) {
+  unlockAudio();
   movementStick.setPointerCapture(event.pointerId);
 
   joystick.pointerId = event.pointerId;
@@ -660,6 +784,82 @@ function drawComboMeter(x, y, label, amount, color) {
   context.restore();
 }
 
+function drawControlButtons() {
+  const buttons = [
+    { id: "pause", x: 596, width: 68, label: paused ? "RESUME" : "PAUSE" },
+    { id: "sound", x: 670, width: 68, label: soundMuted ? "SOUND OFF" : "SOUND ON" },
+    { id: "contrast", x: 744, width: 78, label: highContrast ? "CONTRAST+" : "CONTRAST" },
+    { id: "restart", x: 828, width: 76, label: "RESTART" }
+  ];
+
+  context.save();
+  context.textAlign = "center";
+  context.font = "bold 10px sans-serif";
+
+  for (const button of buttons) {
+    context.fillStyle = "rgba(0, 0, 0, 0.72)";
+    context.fillRect(button.x, 14, button.width, 26);
+
+    context.strokeStyle = "#aeb7c2";
+    context.lineWidth = 1;
+    context.strokeRect(button.x, 14, button.width, 26);
+
+    context.fillStyle = "#ffffff";
+    context.fillText(
+      button.label,
+      button.x + button.width / 2,
+      31
+    );
+  }
+
+  context.restore();
+}
+
+function drawControlLegend() {
+  context.save();
+  context.textAlign = "center";
+  context.font = "12px sans-serif";
+  context.fillStyle = highContrast ? "#ffffff" : "#d7dbe0";
+
+  context.fillText(
+    "Move: ← →   Jump: ↑   Punch: J / Z   Kick: K / X   " +
+      "Pause: Esc / Space   Restart: R   Sound: M   Contrast: C",
+    canvas.width / 2,
+    canvas.height - 12
+  );
+
+  context.restore();
+}
+
+function drawPauseOverlay() {
+  if (!paused) {
+    return;
+  }
+
+  context.save();
+  context.fillStyle = "rgba(0, 0, 0, 0.78)";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.textAlign = "center";
+  context.fillStyle = "#ffffff";
+  context.font = "bold 48px sans-serif";
+  context.fillText("PAUSED", canvas.width / 2, canvas.height / 2 - 18);
+
+  context.font = "20px sans-serif";
+  context.fillText(
+    "Press Esc / Space or tap RESUME",
+    canvas.width / 2,
+    canvas.height / 2 + 22
+  );
+  context.fillText(
+    "Press R or tap RESTART",
+    canvas.width / 2,
+    canvas.height / 2 + 54
+  );
+
+  context.restore();
+}
+
 function drawResultsPanel() {
   context.save();
 
@@ -745,6 +945,8 @@ function drawMatchHUD() {
     "#af3636"
   );
 
+  drawControlButtons();
+
   if (combo.hits >= 2 && combo.timer > 0) {
     context.font = "bold 24px sans-serif";
     const comboText = combo.hits + " HIT COMBO";
@@ -797,6 +999,10 @@ function drawArena() {
   context.save();
   context.translate(shakeX, shakeY);
 
+  if (highContrast) {
+    context.filter = "contrast(1.25) saturate(1.15)";
+  }
+
   context.clearRect(-20, -20, canvas.width + 40, canvas.height + 40);
   context.fillStyle = "#20242d";
   context.fillRect(-20, -20, canvas.width + 40, canvas.height + 40);
@@ -823,6 +1029,8 @@ function drawArena() {
   drawFighter(cpu, "#af3636");
   drawEffects();
   drawMatchHUD();
+  drawControlLegend();
+  drawPauseOverlay();
 
   context.restore();
 }
@@ -830,6 +1038,7 @@ function drawArena() {
 function canAct(fighter) {
   return (
     match.phase === "fighting" &&
+    !paused &&
     !fighter.attack &&
     fighter.hitStun <= 0 &&
     fighter.blockStun <= 0 &&
@@ -839,7 +1048,7 @@ function canAct(fighter) {
 }
 
 function startAttack(fighter, action) {
-  if (match.phase !== "fighting") {
+  if (match.phase !== "fighting" || paused) {
     return;
   }
 
@@ -940,6 +1149,7 @@ function startRound() {
   match.phaseTimer = 3;
   match.winner = "";
   match.message = "";
+  lastCountdownCue = null;
 
   hitStopTimer = 0;
   screenShake = 0;
@@ -968,6 +1178,7 @@ function startMatch() {
   matchStats.bestPlayerCombo = 0;
   matchStats.bestCpuCombo = 0;
 
+  paused = false;
   startRound();
 }
 
@@ -1012,13 +1223,11 @@ function finishMatch() {
   setVictoryPoses(match.winner);
   match.phase = "results";
   match.phaseTimer = 0;
+  playGameSound("victory");
 }
 
 function endRound(roundWinner, reason) {
-  if (
-    match.phase !== "fighting" &&
-    match.phase !== "intro"
-  ) {
+  if (match.phase !== "fighting" && match.phase !== "intro") {
     return;
   }
 
@@ -1046,6 +1255,8 @@ function endRound(roundWinner, reason) {
     screenShake = Math.max(screenShake, 0.24);
     screenShakeStrength = Math.max(screenShakeStrength, 13);
     arenaFlash = Math.max(arenaFlash, 0.18);
+    playGameSound("ko");
+    vibrate([80, 40, 120]);
   } else {
     match.phase = "roundEnd";
     match.phaseTimer = 2;
@@ -1122,6 +1333,9 @@ function applyAttackHit(attacker, defender, attack) {
     hitStopTimer = Math.max(hitStopTimer, 0.045);
     combo.message = "BLOCKED";
     combo.messageTimer = 0.65;
+
+    playGameSound("block");
+    vibrate(20);
   } else {
     const opponentAttack = defender.attack;
 
@@ -1201,6 +1415,9 @@ function applyAttackHit(attacker, defender, attack) {
       combo.message = "COUNTER!";
       combo.messageTimer = 0.8;
     }
+
+    playGameSound(critical || attack.finisher ? "ko" : "hit");
+    vibrate(critical || attack.finisher ? [35, 25, 55] : 25);
   }
 
   defender.health = Math.max(0, defender.health - damage);
@@ -1407,6 +1624,8 @@ function stopPlayerGuard() {
 }
 
 guardButton.addEventListener("pointerdown", function () {
+  unlockAudio();
+
   if (!canAct(player)) {
     return;
   }
@@ -1420,10 +1639,12 @@ guardButton.addEventListener("pointerleave", stopPlayerGuard);
 guardButton.addEventListener("pointercancel", stopPlayerGuard);
 
 punchButton.addEventListener("pointerdown", function () {
+  unlockAudio();
   startAttack(player, "punch");
 });
 
 kickButton.addEventListener("pointerdown", function () {
+  unlockAudio();
   startAttack(player, "kick");
 });
 
@@ -1562,14 +1783,21 @@ function advanceRound() {
 
 function updateMatch(realDeltaTime) {
   if (match.phase === "intro") {
+    const countdownNumber = Math.max(1, Math.ceil(match.phaseTimer));
+
+    if (countdownNumber !== lastCountdownCue) {
+      lastCountdownCue = countdownNumber;
+      playGameSound("countdown");
+    }
+
     match.phaseTimer -= realDeltaTime;
 
     if (match.phaseTimer <= 0) {
       match.phase = "fighting";
       match.phaseTimer = 0;
+      playGameSound("fight");
     }
   } else if (match.phase === "ko") {
-    // This timer uses real time; the arena simulation itself is slowed.
     match.phaseTimer -= realDeltaTime;
 
     if (match.phaseTimer <= 0) {
@@ -1589,11 +1817,44 @@ function updateMatch(realDeltaTime) {
   }
 }
 
-canvas.addEventListener("pointerdown", function () {
+function handleCanvasPointer(event) {
+  unlockAudio();
+
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (event.clientX - rect.left) * scaleX;
+  const y = (event.clientY - rect.top) * scaleY;
+
   if (match.phase === "results") {
     startMatch();
+    return;
   }
-});
+
+  if (y >= 14 && y <= 40) {
+    if (x >= 596 && x <= 664) {
+      togglePause();
+      return;
+    }
+
+    if (x >= 670 && x <= 738) {
+      soundMuted = !soundMuted;
+      return;
+    }
+
+    if (x >= 744 && x <= 822) {
+      highContrast = !highContrast;
+      return;
+    }
+
+    if (x >= 828 && x <= 904) {
+      startMatch();
+      paused = false;
+    }
+  }
+}
+
+canvas.addEventListener("pointerdown", handleCanvasPointer);
 
 let previousTime = 0;
 
@@ -1601,27 +1862,27 @@ function gameLoop(time) {
   const realDeltaTime = Math.min((time - previousTime) / 1000, 0.033);
   previousTime = time;
 
-  if (hitStopTimer > 0) {
-    hitStopTimer = Math.max(0, hitStopTimer - realDeltaTime);
-  } else {
-    updateMatch(realDeltaTime);
+  if (!paused) {
+    if (hitStopTimer > 0) {
+      hitStopTimer = Math.max(0, hitStopTimer - realDeltaTime);
+    } else {
+      updateMatch(realDeltaTime);
 
-    // Slow the whole simulation during the KO beat, not just one fighter.
-    const simulationScale = match.phase === "ko" ? 0.22 : 1;
-    const deltaTime = realDeltaTime * simulationScale;
+      const simulationScale = match.phase === "ko" ? 0.22 : 1;
+      const deltaTime = realDeltaTime * simulationScale;
 
-    if (match.phase === "fighting") {
-      updateGame(deltaTime, time);
-    } else if (match.phase === "ko") {
-      updateFighterStatus(player, deltaTime);
-      updateFighterStatus(cpu, deltaTime);
-    } else if (match.phase === "roundEnd") {
-      updateFighterStatus(player, realDeltaTime);
-      updateFighterStatus(cpu, realDeltaTime);
+      if (match.phase === "fighting") {
+        updateGame(deltaTime, time);
+      } else if (match.phase === "ko") {
+        updateFighterStatus(player, deltaTime);
+        updateFighterStatus(cpu, deltaTime);
+      } else if (match.phase === "roundEnd") {
+        updateFighterStatus(player, realDeltaTime);
+        updateFighterStatus(cpu, realDeltaTime);
+      }
+
+      updateEffects(deltaTime);
     }
-
-    // Effects slow down along with the action during the KO beat.
-    updateEffects(deltaTime);
   }
 
   updateFightUI();
