@@ -1004,27 +1004,136 @@ function drawArena() {
   }
 
   context.clearRect(-20, -20, canvas.width + 40, canvas.height + 40);
-  context.fillStyle = "#20242d";
-  context.fillRect(-20, -20, canvas.width + 40, canvas.height + 40);
 
+  // Night sky
+  const sky = context.createLinearGradient(0, 0, 0, 430);
+  sky.addColorStop(0, "#111827");
+  sky.addColorStop(0.55, "#26364b");
+  sky.addColorStop(1, "#586274");
+  context.fillStyle = sky;
+  context.fillRect(-20, -20, canvas.width + 40, 450);
+
+  // Distant city skyline
+  context.fillStyle = "#1a2433";
+  const buildings = [
+    [0, 218, 74, 212], [64, 176, 88, 254], [140, 205, 62, 225],
+    [195, 146, 104, 284], [288, 193, 72, 237], [352, 166, 96, 264],
+    [438, 215, 72, 215], [503, 153, 94, 277], [590, 190, 80, 240],
+    [662, 132, 98, 298], [752, 184, 70, 246], [814, 150, 88, 280],
+    [894, 206, 66, 224]
+  ];
+
+  for (const [x, y, width, height] of buildings) {
+    context.fillRect(x, y, width, height);
+
+    // A few dim windows
+    context.fillStyle = "rgba(255, 215, 130, 0.28)";
+    for (let wx = x + 12; wx < x + width - 8; wx += 22) {
+      for (let wy = y + 18; wy < 410; wy += 28) {
+        if ((wx + wy) % 3 !== 0) {
+          context.fillRect(wx, wy, 6, 9);
+        }
+      }
+    }
+    context.fillStyle = "#1a2433";
+  }
+
+  // Stadium structure
+  context.fillStyle = "#303a49";
+  context.fillRect(0, 274, canvas.width, 156);
+
+  context.fillStyle = "#455164";
+  context.fillRect(0, 274, canvas.width, 13);
+
+  context.fillStyle = "#222b38";
+  context.fillRect(0, 287, canvas.width, 8);
+
+  // Stadium light beams
+  context.save();
+  context.globalAlpha = 0.13;
+  context.fillStyle = "#d8efff";
+
+  context.beginPath();
+  context.moveTo(130, 92);
+  context.lineTo(25, 430);
+  context.lineTo(340, 430);
+  context.closePath();
+  context.fill();
+
+  context.beginPath();
+  context.moveTo(830, 92);
+  context.lineTo(620, 430);
+  context.lineTo(940, 430);
+  context.closePath();
+  context.fill();
+  context.restore();
+
+  // Light fixtures
+  for (const lightX of [130, 830]) {
+    context.fillStyle = "#111923";
+    context.fillRect(lightX - 40, 75, 80, 15);
+
+    context.fillStyle = "#e7f5ff";
+    for (let i = 0; i < 5; i++) {
+      context.beginPath();
+      context.arc(lightX - 28 + i * 14, 83, 4, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  // Crowd silhouettes
+  context.fillStyle = "#171f2b";
+  for (let x = 0; x < canvas.width; x += 16) {
+    const headY = 326 + Math.sin(x * 0.08) * 5;
+
+    context.beginPath();
+    context.arc(x + 7, headY, 6, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillRect(x + 1, headY + 5, 12, 24);
+  }
+
+  // Arena wall and trim
+  context.fillStyle = "#111923";
+  context.fillRect(0, 354, canvas.width, 76);
+
+  context.fillStyle = "#697586";
+  context.fillRect(0, 354, canvas.width, 5);
+
+  context.fillStyle = "#d6a64b";
+  context.fillRect(0, 359, canvas.width, 3);
+
+  // Floor
   const floorY = 430;
-
-  context.fillStyle = "#4d535c";
+  const floorGradient = context.createLinearGradient(0, floorY, 0, canvas.height);
+  floorGradient.addColorStop(0, "#737b87");
+  floorGradient.addColorStop(1, "#353b45");
+  context.fillStyle = floorGradient;
   context.fillRect(0, floorY, canvas.width, canvas.height - floorY);
 
-  context.fillStyle = "#737b87";
-  context.fillRect(0, floorY, canvas.width, 8);
+  // Floor edge
+  context.fillStyle = "#c1c8d1";
+  context.fillRect(0, floorY, canvas.width, 7);
 
-  context.strokeStyle = "#383d46";
-  context.lineWidth = 3;
+  // Floor perspective lines
+  context.strokeStyle = "rgba(20, 25, 32, 0.38)";
+  context.lineWidth = 2;
 
-  for (let x = 0; x < canvas.width; x += 120) {
+  for (let x = -300; x < canvas.width + 300; x += 120) {
     context.beginPath();
-    context.moveTo(x, floorY + 8);
+    context.moveTo(canvas.width / 2, floorY + 7);
     context.lineTo(x, canvas.height);
     context.stroke();
   }
 
+  for (let y = floorY + 38; y < canvas.height; y += 34) {
+    context.beginPath();
+    context.moveTo(0, y);
+    context.lineTo(canvas.width, y);
+    context.stroke();
+  }
+
+  // Fighters and visual effects
   drawFighter(player, "#2ba99f");
   drawFighter(cpu, "#af3636");
   drawEffects();
@@ -1891,4 +2000,4 @@ function gameLoop(time) {
 }
 
 updateFightUI();
-requestAnimationFrame(gameLoop);
+requestAnimationFrame(gameLoop); 
