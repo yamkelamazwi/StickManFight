@@ -1,7 +1,27 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: #171b23;
+}
+
 .game {
   width: min(100%, 960px);
+  height: 100vh;
+  height: 100dvh;
   margin: 0 auto;
   padding: 8px;
+  display: flex;
+  flex-direction: column;
 }
 
 .fight-ui {
@@ -43,27 +63,6 @@ progress {
   accent-color: #e44c4c;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
-}
-
-.game {
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-}
-
 #gameCanvas {
   display: block;
   width: 100%;
@@ -72,22 +71,11 @@ body {
   min-height: 0;
 }
 
-/* Add wider-screen spacing on tablets and desktops */
-@media (min-width: 700px) {
-  body {
-    padding: 16px;
-  }
-
-  .game {
-    max-width: 960px;
-  }
-}
-
-
-/* Mobile fighting controls */
+/* On-screen fighting controls: visible on desktop and mobile. */
 .mobile-controls {
   box-sizing: border-box;
-  display: none;
+  display: flex;
+  flex: 0 0 130px;
   height: 130px;
   align-items: center;
   justify-content: space-between;
@@ -97,6 +85,7 @@ body {
   background: #343b46;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .movement-stick {
@@ -109,6 +98,7 @@ body {
   border-radius: 50%;
   background: rgba(8, 12, 20, 0.55);
   touch-action: none;
+  cursor: pointer;
 }
 
 .stick-knob {
@@ -123,6 +113,7 @@ body {
   background: #596477;
   transform: translate(-50%, -50%);
   transition: background 0.08s linear;
+  pointer-events: none;
 }
 
 .action-controls {
@@ -141,9 +132,12 @@ body {
   border: 2px solid #9aa5b5;
   border-radius: 50%;
   background: #3d4654;
-  color: white;
+  color: #ffffff;
   font-weight: 700;
   touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
 }
 
 .action-controls button:active {
@@ -151,14 +145,23 @@ body {
   transform: scale(0.96);
 }
 
-@media (pointer: coarse), (max-width: 700px) {
-  .mobile-controls {
-    display: flex;
+/* Desktop spacing */
+@media (min-width: 700px) {
+  body {
+    padding: 16px;
+  }
+
+  .game {
+    height: calc(100vh - 32px);
+    height: calc(100dvh - 32px);
+    max-width: 960px;
   }
 }
 
+/* Compact phones */
 @media (max-width: 380px) {
   .mobile-controls {
+    flex-basis: 112px;
     height: 112px;
     padding: 8px;
     gap: 6px;
